@@ -26,12 +26,6 @@ if normalize_version "../etc" >/dev/null 2>&1; then
   fail "path-like version was accepted"
 fi
 
-printf '%s\n' 'package solidcraft' 'const SolidCraftVersion = "0.63.0"' >"$tmp/version.go"
-assert_eq "$(parse_version_file "$tmp/version.go")" "0.63.0" "version file"
-if parse_version_file "$tmp/missing.go" >/dev/null 2>&1; then
-  fail "missing version file was accepted"
-fi
-
 assert_eq "$(asset_name Linux X64 0.65.0)" "solidcraft-cli-0.65.0-linux-x86_64.tar.gz" "linux x64"
 assert_eq "$(asset_name Linux ARM64 0.65.0)" "solidcraft-cli-0.65.0-linux-aarch64.tar.gz" "linux arm64"
 assert_eq "$(asset_name macOS ARM64 0.65.0)" "solidcraft-cli-0.65.0-macos-aarch64.zip" "macos arm64"

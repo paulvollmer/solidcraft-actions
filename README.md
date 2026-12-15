@@ -5,7 +5,7 @@ GitHub Action that installs [`solidcraft-cli`](https://github.com/tangency-labs/
 ```yaml
 - uses: paulvollmer/solidcraft-actions@v1
   with:
-    version-file: version.go
+    version: "0.65.0"
 ```
 
 `@v1` is the action release. It is separate from the SolidCraft version the step installs.
@@ -15,7 +15,6 @@ GitHub Action that installs [`solidcraft-cli`](https://github.com/tangency-labs/
 | Input | Default | Meaning |
 | --- | --- | --- |
 | `version` | `latest` | Release to install, with or without a leading `v` |
-| `version-file` | empty | File containing `const SolidCraftVersion = "…"`. When set, this version is installed |
 | `token` | `${{ github.token }}` | Token sent to the GitHub API when resolving `latest` |
 
 ## Outputs
@@ -26,14 +25,6 @@ GitHub Action that installs [`solidcraft-cli`](https://github.com/tangency-labs/
 | `bin` | Absolute path of the `solidcraft-cli` executable |
 
 ## Examples
-
-Install the release recorded by `solidcraft-go`:
-
-```yaml
-- uses: paulvollmer/solidcraft-actions@v1
-  with:
-    version-file: version.go
-```
 
 Install one release:
 
@@ -71,7 +62,7 @@ The step fails when the checksum does not match, when the archive has no `solidc
 make test
 ```
 
-`make test` checks version parsing, archive names, and checksum verification. It does not download a release. The GitHub workflow installs the CLI on Ubuntu, macOS, and Windows.
+`make test` checks version parsing, archive names, and checksum verification. It does not download a release. The GitHub workflow installs the CLI on Ubuntu and macOS.
 
 ## License
 

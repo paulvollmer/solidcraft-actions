@@ -14,21 +14,6 @@ normalize_version() {
   printf '%s\n' "$version"
 }
 
-parse_version_file() {
-  local file=$1
-  local version
-  if [[ ! -f $file ]]; then
-    echo "version file not found: ${file}" >&2
-    return 1
-  fi
-  version=$(sed -n 's/^[[:space:]]*const SolidCraftVersion = "\([^"]*\)"[[:space:]]*$/\1/p' "$file" | head -n 1)
-  if [[ -z $version ]]; then
-    echo "no SolidCraftVersion constant in ${file}" >&2
-    return 1
-  fi
-  normalize_version "$version"
-}
-
 asset_name() {
   local os=$1 arch=$2 version=$3
   local platform ext
@@ -118,18 +103,8 @@ cli_version() {
 
 resolve_version() {
   local requested=${1:-}
-  local version_file=${2:-}
-  local token=${3:-}
-  local file tag
-
-  if [[ -n $version_file ]]; then
-    file=$version_file
-    if [[ $file != /* && ${file:1:1} != ":" ]]; then
-      file="${GITHUB_WORKSPACE:-$PWD}/${file}"
-    fi
-    parse_version_file "$file"
-    return
-  fi
+  local token=${2:-}
+  local tag
 
   if [[ -z $requested || $requested == latest ]]; then
     local -a curl_args=(-fsSL -H "Accept: application/vnd.github+json")
@@ -209,7 +184,7 @@ main() {
   : "${GITHUB_OUTPUT:?GITHUB_OUTPUT is required}"
 
   local version
-  version=$(resolve_version "${INPUT_VERSION:-}" "${INPUT_VERSION_FILE:-}" "${INPUT_TOKEN:-}")
+  version=$(resolve_version "${INPUT_VERSION:-}" "${INPUT_TOKEN:-}")
   install_cli "$version" "$RUNNER_OS" "$RUNNER_ARCH"
 }
 
