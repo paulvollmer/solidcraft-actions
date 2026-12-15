@@ -30,11 +30,23 @@ assert_eq "$(asset_name Linux X64 0.65.0)" "solidcraft-cli-0.65.0-linux-x86_64.t
 assert_eq "$(asset_name Linux ARM64 0.65.0)" "solidcraft-cli-0.65.0-linux-aarch64.tar.gz" "linux arm64"
 assert_eq "$(asset_name macOS ARM64 0.65.0)" "solidcraft-cli-0.65.0-macos-aarch64.zip" "macos arm64"
 assert_eq "$(asset_name macOS X64 0.65.0)" "solidcraft-cli-0.65.0-macos-x86_64.zip" "macos x64"
-assert_eq "$(asset_name Windows X64 0.65.0)" "solidcraft-cli-0.65.0-windows-x64.zip" "windows x64"
-assert_eq "$(asset_name Windows ARM64 0.65.0)" "solidcraft-cli-0.65.0-windows-arm64.zip" "windows arm64"
-assert_eq "$(asset_name Windows X86 0.63.0)" "solidcraft-cli-0.63.0-windows-x86.zip" "windows x86"
+if asset_name Windows X64 0.65.0 >/dev/null 2>&1; then
+  fail "windows was accepted"
+fi
 if asset_name FreeBSD X64 0.65.0 >/dev/null 2>&1; then
   fail "freebsd was accepted"
+fi
+
+mkdir -p "$tmp/none" "$tmp/one/nested" "$tmp/two/a" "$tmp/two/b"
+printf 'a' >"$tmp/one/nested/solidcraft-cli"
+assert_eq "$(find_cli "$tmp/one")" "$tmp/one/nested/solidcraft-cli" "one binary"
+if find_cli "$tmp/none" >/dev/null 2>&1; then
+  fail "empty archive was accepted"
+fi
+printf 'a' >"$tmp/two/a/solidcraft-cli"
+printf 'b' >"$tmp/two/b/solidcraft-cli"
+if find_cli "$tmp/two" >/dev/null 2>&1; then
+  fail "two binaries were accepted"
 fi
 
 payload="solidcraft-cli"

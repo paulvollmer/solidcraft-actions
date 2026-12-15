@@ -4,6 +4,10 @@ set -euo pipefail
 
 release_repo="tangency-labs/solidcraft"
 
+curl_fetch() {
+  curl --connect-timeout 20 --retry 5 --retry-delay 2 --retry-all-errors -fsSL "$@"
+}
+
 normalize_version() {
   local version=$1
   version=${version#v}
@@ -34,18 +38,6 @@ asset_name() {
       case "$arch" in
         X64) platform=macos-x86_64 ;;
         ARM64) platform=macos-aarch64 ;;
-        *)
-          echo "unsupported runner arch ${arch} on ${os}" >&2
-          return 1
-          ;;
-      esac
-      ;;
-    Windows)
-      ext=zip
-      case "$arch" in
-        X64) platform=windows-x64 ;;
-        ARM64) platform=windows-arm64 ;;
-        X86) platform=windows-x86 ;;
         *)
           echo "unsupported runner arch ${arch} on ${os}" >&2
           return 1
@@ -84,16 +76,19 @@ verify_checksum() {
 
 find_cli() {
   local root=$1
-  local candidate=""
+  local path
+  local matches=()
   while IFS= read -r path; do
-    candidate=$path
-    break
-  done < <(find "$root" -type f \( -name solidcraft-cli -o -name solidcraft-cli.exe \))
-  if [[ -z $candidate ]]; then
-    echo "archive contains no solidcraft-cli binary" >&2
+    matches+=("$path")
+  done < <(find "$root" -type f -name solidcraft-cli)
+  if [[ ${#matches[@]} -ne 1 ]]; then
+    echo "archive contains ${#matches[@]} solidcraft-cli binaries, want 1" >&2
+    if [[ ${#matches[@]} -gt 0 ]]; then
+      printf '  %s\n' "${matches[@]}" >&2
+    fi
     return 1
   fi
-  printf '%s\n' "$candidate"
+  printf '%s\n' "${matches[0]}"
 }
 
 cli_version() {
@@ -107,12 +102,16 @@ resolve_version() {
   local tag
 
   if [[ -z $requested || $requested == latest ]]; then
-    local -a curl_args=(-fsSL -H "Accept: application/vnd.github+json")
+    if ! command -v jq >/dev/null 2>&1; then
+      echo "jq is required to resolve the latest solidcraft-cli release" >&2
+      return 1
+    fi
+    local -a curl_args=(-H "Accept: application/vnd.github+json")
     if [[ -n $token ]]; then
       curl_args+=(-H "Authorization: Bearer ${token}")
     fi
-    tag=$(curl "${curl_args[@]}" "https://api.github.com/repos/${release_repo}/releases/latest" |
-      sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1)
+    tag=$(curl_fetch "${curl_args[@]}" "https://api.github.com/repos/${release_repo}/releases/latest" |
+      jq -r '.tag_name // empty')
     if [[ -z $tag ]]; then
       echo "could not read tag_name from the latest ${release_repo} release" >&2
       return 1
@@ -126,30 +125,33 @@ resolve_version() {
 
 install_cli() {
   local version=$1 os=$2 arch=$3
-  local asset url dest archive sums bin bindir bin_out got
+  local asset url root download extract archive sums bin bindir got
 
   asset=$(asset_name "$os" "$arch" "$version")
   url="https://github.com/${release_repo}/releases/download/v${version}"
-  dest="${RUNNER_TOOL_CACHE}/solidcraft-cli/${version}/${os}-${arch}"
-  mkdir -p "$dest"
-  archive="${dest}/${asset}"
-  sums="${dest}/SHA256SUMS.txt"
+  root="${RUNNER_TOOL_CACHE}/solidcraft-cli/${version}/${os}-${arch}"
+  download="${root}/download"
+  extract="${root}/extract"
+  rm -rf "$root"
+  mkdir -p "$download" "$extract"
+  archive="${download}/${asset}"
+  sums="${download}/SHA256SUMS.txt"
 
   echo "Downloading ${asset}"
-  curl -fsSL -o "$archive" "${url}/${asset}"
-  curl -fsSL -o "$sums" "${url}/SHA256SUMS.txt"
+  curl_fetch -o "$archive" "${url}/${asset}"
+  curl_fetch -o "$sums" "${url}/SHA256SUMS.txt"
   verify_checksum "$sums" "$archive"
 
   case "$asset" in
-    *.tar.gz) tar -xzf "$archive" -C "$dest" ;;
-    *.zip) unzip -qo "$archive" -d "$dest" ;;
+    *.tar.gz) tar -xzf "$archive" -C "$extract" ;;
+    *.zip) unzip -qo "$archive" -d "$extract" ;;
     *)
       echo "unknown archive type: ${asset}" >&2
       return 1
       ;;
   esac
 
-  bin=$(find_cli "$dest")
+  bin=$(find_cli "$extract")
   chmod +x "$bin"
   if [[ $os == macOS ]]; then
     xattr -dr com.apple.quarantine "$bin" 2>/dev/null || true
@@ -162,18 +164,12 @@ install_cli() {
   fi
 
   bindir=$(dirname "$bin")
-  bin_out=$bin
-  if [[ $os == Windows ]]; then
-    bindir=$(cygpath -w "$bindir")
-    bin_out=$(cygpath -w "$bin")
-  fi
-
   echo "$bindir" >>"$GITHUB_PATH"
   {
     echo "version=${version}"
-    echo "bin=${bin_out}"
+    echo "bin=${bin}"
   } >>"$GITHUB_OUTPUT"
-  echo "Installed solidcraft-cli ${version} at ${bin_out}"
+  echo "Installed solidcraft-cli ${version} at ${bin}"
 }
 
 main() {

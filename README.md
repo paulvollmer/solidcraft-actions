@@ -42,7 +42,7 @@ Install the current SolidCraft release:
 
 ## What the step does
 
-The action downloads a CLI archive and `SHA256SUMS.txt` from `tangency-labs/solidcraft`, checks the hash, and extracts the binary into the runner tool cache.
+The action downloads a CLI archive and `SHA256SUMS.txt` from `tangency-labs/solidcraft`, checks the hash, and extracts the binary into an empty directory in the runner tool cache. `latest` is read with `jq`. Linux and macOS runners are supported.
 
 | Runner | Archive |
 | --- | --- |
@@ -50,11 +50,8 @@ The action downloads a CLI archive and `SHA256SUMS.txt` from `tangency-labs/soli
 | Linux ARM64 | `solidcraft-cli-<version>-linux-aarch64.tar.gz` |
 | macOS ARM64 | `solidcraft-cli-<version>-macos-aarch64.zip` |
 | macOS X64 | `solidcraft-cli-<version>-macos-x86_64.zip` |
-| Windows X64 | `solidcraft-cli-<version>-windows-x64.zip` |
-| Windows ARM64 | `solidcraft-cli-<version>-windows-arm64.zip` |
-| Windows X86 | `solidcraft-cli-<version>-windows-x86.zip` |
 
-The step fails when the checksum does not match, when the archive has no `solidcraft-cli` binary, or when `solidcraft-cli --version` does not print the requested version.
+The step fails when the checksum does not match, when the archive does not contain exactly one `solidcraft-cli` binary, or when `solidcraft-cli --version` does not print the requested version.
 
 ## Develop
 

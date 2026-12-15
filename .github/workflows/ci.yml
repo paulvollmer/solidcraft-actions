@@ -62,9 +62,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" \
+          tag=$(curl --connect-timeout 20 --retry 5 --retry-delay 2 --retry-all-errors -fsSL \
+            -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" \
             https://api.github.com/repos/tangency-labs/solidcraft/releases/latest |
-            sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1)
+            jq -r '.tag_name // empty')
           tag=${tag#v}
           test -n "$tag"
           test "${{ steps.cli.outputs.version }}" = "$tag"
