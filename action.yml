@@ -1,0 +1,40 @@
+name: Setup SolidCraft CLI
+description: Install solidcraft-cli from a SolidCraft release and add it to PATH
+author: Paul Vollmer
+
+branding:
+  icon: box
+  color: blue
+
+inputs:
+  version:
+    description: Release to install, without a leading v, or "latest". Ignored when version-file is set.
+    required: false
+    default: latest
+  version-file:
+    description: File that contains const SolidCraftVersion = "...". When set, this version is installed.
+    required: false
+    default: ""
+  token:
+    description: GitHub token used to resolve the latest SolidCraft release.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  version:
+    description: Installed solidcraft-cli version, without a leading v.
+    value: ${{ steps.setup.outputs.version }}
+  bin:
+    description: Absolute path of the solidcraft-cli executable.
+    value: ${{ steps.setup.outputs.bin }}
+
+runs:
+  using: composite
+  steps:
+    - id: setup
+      shell: bash
+      env:
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_VERSION_FILE: ${{ inputs.version-file }}
+        INPUT_TOKEN: ${{ inputs.token }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/setup.sh"
